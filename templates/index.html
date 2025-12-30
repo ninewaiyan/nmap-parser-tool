@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NMAP PARSER</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            /* Dark Theme (Default) */
+            --dark-bg-primary: #0a0a0a;
+            --dark-bg-secondary: #1a1a1a;
+            --dark-bg-tertiary: #2a2a2a;
+            --dark-text-primary: #00ff41;
+            --dark-text-secondary: #00b3ff;
+            --dark-text-tertiary: #bc13fe;
+            --dark-border: #333;
+            --dark-card-bg: rgba(20, 20, 20, 0.9);
+            --dark-hover: rgba(0, 179, 255, 0.1);
+
+            /* Light Theme */
+            --light-bg-primary: #ffffff;
+            --light-bg-secondary: #f8f9fa;
+            --light-bg-tertiary: #e9ecef;
+            --light-text-primary: #0d6efd;
+            --light-text-secondary: #198754;
+            --light-text-tertiary: #6f42c1;
+            --light-border: #dee2e6;
+            --light-card-bg: rgba(255, 255, 255, 0.9);
+            --light-hover: rgba(13, 110, 253, 0.1);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: var(--dark-bg-primary);
+            --bg-secondary: var(--dark-bg-secondary);
+            --bg-tertiary: var(--dark-bg-tertiary);
+            --text-primary: var(--dark-text-primary);
+            --text-secondary: var(--dark-text-secondary);
+            --text-tertiary: var(--dark-text-tertiary);
+            --border-color: var(--dark-border);
+            --card-bg: var(--dark-card-bg);
+            --hover-bg: var(--dark-hover);
+            --input-bg: rgba(0, 0, 0, 0.8);
+            --input-text: var(--dark-text-primary);
+            --os-badge-bg: rgba(188, 19, 254, 0.1);
+            --os-badge-border: rgba(188, 19, 254, 0.3);
+            --os-badge-text: var(--dark-text-tertiary);
+        }
+
+        [data-theme="light"] {
+            --bg-primary: var(--light-bg-primary);
+            --bg-secondary: var(--light-bg-secondary);
+            --bg-tertiary: var(--light-bg-tertiary);
+            --text-primary: var(--light-text-primary);
+            --text-secondary: var(--light-text-secondary);
+            --text-tertiary: var(--light-text-tertiary);
+            --border-color: var(--light-border);
+            --card-bg: var(--light-card-bg);
+            --hover-bg: var(--light-hover);
+            --input-bg: rgba(255, 255, 255, 0.9);
+            --input-text: #212529;
+            --os-badge-bg: rgba(111, 66, 193, 0.1);
+            --os-badge-border: rgba(111, 66, 193, 0.3);
+            --os-badge-text: var(--light-text-tertiary);
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Theme Toggle */
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .theme-toggle-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--card-bg);
+            border: 2px solid var(--border-color);
+            color: var(--text-primary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .theme-toggle-btn:hover {
+            transform: rotate(30deg);
+            border-color: var(--text-secondary);
+        }
+
+        /* Professional Header */
+        .professional-header {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+            border-bottom: 2px solid var(--border-color);
+            padding: 30px 0;
+            margin-bottom: 40px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .professional-header h1 {
+            font-weight: 700;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, var(--text-primary), var(--text-tertiary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* OS Badge */
+        .os-badge {
+            background: var(--os-badge-bg);
+            color: var(--os-badge-text);
+            border: 1px solid var(--os-badge-border);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            cursor: help;
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .os-badge:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .os-badge i {
+            font-size: 0.9rem;
+        }
+
+        .os-tooltip {
+            position: absolute;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            max-width: 400px;
+            z-index: 1000;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+            display: none;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .os-tooltip.show {
+            display: block;
+        }
+
+        /* Professional Box */
+        .professional-box {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .professional-box:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(0, 0, 0, 0.12);
+        }
+
+        /* Input Styling */
+        .professional-input {
+            background: var(--input-bg);
+            color: var(--input-text);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.95rem;
+            padding: 15px;
+            resize: vertical;
+            transition: all 0.3s ease;
+        }
+
+        .professional-input:focus {
+            border-color: var(--text-primary);
+            box-shadow: 0 0 0 3px rgba(var(--text-primary-rgb), 0.1);
+            outline: none;
+        }
+
+        /* Button Styling */
+        .btn-professional {
+            background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 28px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-professional:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+
+        .btn-professional:active {
+            transform: translateY(0);
+        }
+
+        .btn-outline-professional {
+            background: transparent;
+            color: var(--text-primary);
+            border: 2px solid var(--text-primary);
+            border-radius: 8px;
+            padding: 10px 24px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-outline-professional:hover {
+            background: var(--text-primary);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        /* Stat Cards */
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            border-color: var(--text-primary);
+            transform: translateY(-3px);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--text-primary), var(--text-tertiary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 5px;
+        }
+
+        /* Host Cards */
+        .host-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .host-card:hover {
+            border-color: var(--text-primary);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .host-header {
+            background: linear-gradient(90deg, var(--bg-secondary), var(--bg-tertiary));
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        /* Port Badges */
+        .port-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            margin: 4px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .port-open {
+            background: rgba(25, 135, 84, 0.1);
+            color: #198754;
+            border: 1px solid rgba(25, 135, 84, 0.3);
+        }
+
+        .port-filtered {
+            background: rgba(255, 193, 7, 0.1);
+            color: #ffc107;
+            border: 1px solid rgba(255, 193, 7, 0.3);
+        }
+
+        .port-closed {
+            background: rgba(220, 53, 69, 0.1);
+            color: #dc3545;
+            border: 1px solid rgba(220, 53, 69, 0.3);
+        }
+
+        .port-badge:hover {
+            transform: scale(1.05);
+        }
+
+        /* OS Filter Chip */
+        .os-chip {
+            display: inline-block;
+            background: rgba(var(--text-tertiary-rgb), 0.1);
+            color: var(--text-tertiary);
+            padding: 4px 12px;
+            margin: 3px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            border: 1px solid rgba(var(--text-tertiary-rgb), 0.3);
+        }
+
+        /* Table Styling */
+        .professional-table {
+            background: transparent;
+            color: inherit;
+            border-color: var(--border-color);
+        }
+
+        .professional-table th {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-weight: 600;
+            border-color: var(--border-color);
+            padding: 12px 15px;
+        }
+
+        .professional-table td {
+            border-color: var(--border-color);
+            padding: 10px 15px;
+            vertical-align: middle;
+        }
+
+        .professional-table tbody tr:hover {
+            background: var(--hover-bg);
+        }
+
+        /* Risk Indicators */
+        .risk-indicator {
+            display: inline-block;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .risk-high {
+            background: rgba(220, 53, 69, 0.1);
+            color: #dc3545;
+            border: 1px solid rgba(220, 53, 69, 0.3);
+        }
+
+        .risk-medium {
+            background: rgba(255, 193, 7, 0.1);
+            color: #ffc107;
+            border: 1px solid rgba(255, 193, 7, 0.3);
+        }
+
+        .risk-low {
+            background: rgba(25, 135, 84, 0.1);
+            color: #198754;
+            border: 1px solid rgba(25, 135, 84, 0.3);
+        }
+
+        /* Filter Section */
+        .filter-card {
+            background: var(--card-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .filter-card h5 {
+            color: var(--text-tertiary);
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        /* Form Controls */
+        .form-control-professional {
+            background: var(--input-bg);
+            color: var(--input-text);
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            padding: 10px 15px;
+            transition: all 0.3s ease;
+        }
+
+        .form-control-professional:focus {
+            border-color: var(--text-primary);
+            box-shadow: 0 0 0 3px rgba(var(--text-primary-rgb), 0.1);
+        }
+
+        /* Service Tags */
+        .service-tag {
+            display: inline-block;
+            background: rgba(var(--text-secondary-rgb), 0.1);
+            color: var(--text-secondary);
+            padding: 5px 12px;
+            margin: 4px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            border: 1px solid rgba(var(--text-secondary-rgb), 0.3);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        /* Utility Classes */
+        .text-primary-color {
+            color: var(--text-primary) !important;
+        }
+
+        .text-secondary-color {
+            color: var(--text-secondary) !important;
+        }
+
+        .text-tertiary-color {
+            color: var(--text-tertiary) !important;
+        }
+
+        .bg-primary-color {
+            background-color: var(--bg-primary) !important;
+        }
+
+        .bg-secondary-color {
+            background-color: var(--bg-secondary) !important;
+        }
+
+        .border-color {
+            border-color: var(--border-color) !important;
+        }
+
+        /* Status Badges */
+        .status-badge {
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .status-up {
+            background: rgba(25, 135, 84, 0.1);
+            color: #198754;
+            border: 1px solid rgba(25, 135, 84, 0.3);
+        }
+
+        .status-down {
+            background: rgba(220, 53, 69, 0.1);
+            color: #dc3545;
+            border: 1px solid rgba(220, 53, 69, 0.3);
+        }
+
+        /* OS Details Panel */
+        .os-details-panel {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            display: none;
+        }
+
+        .os-details-panel.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .os-details-content {
+            font-family: 'Consolas', 'Monaco', monospace;
+            white-space: pre-wrap;
+            word-break: break-word;
+            color: var(--text-secondary);
+        }
+
+        /* Footer */
+        .professional-footer {
+            border-top: 1px solid var(--border-color);
+            padding: 30px 0;
+            margin-top: 50px;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Theme Toggle -->
+    <div class="theme-toggle">
+        <button class="theme-toggle-btn" id="themeToggle">
+            <i class="fas fa-moon"></i>
+        </button>
+    </div>
+
+    <!-- Professional Header -->
+    <div class="professional-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-lg-8">
+                    <h1 class="mb-2">Nmap Results Parser</h1>
+                    <p class="text-secondary-color mb-0">Professional Network Analysis Tool</p>
+                </div>
+                <div class="col-lg-4 text-lg-end">
+                    <div class="d-flex align-items-center justify-content-lg-end">
+                        <span class="status-badge status-up me-3">
+                            <i class="fas fa-check-circle me-1"></i> SYSTEM ONLINE
+                        </span>
+                        <small class="text-muted">Developed By XCIX</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Main Input Section -->
+        <div class="professional-box fade-in">
+            <form method="POST" action="/" id="mainForm">
+                <div class="row">
+                    <!-- Input Column -->
+                    <div class="col-lg-{% if has_data %}6{% else %}12{% endif %}">
+                        <div class="mb-4">
+                            <label class="form-label text-primary-color mb-3 fw-semibold">
+                                <i class="fas fa-terminal me-2"></i>Nmap Output Input
+                            </label>
+                            <textarea class="form-control professional-input" id="nmaptext" name="nmaptext" rows="15"
+                                placeholder="Paste your Nmap scan output here...">{% if form_data.nmaptext %}{{ form_data.nmaptext }}{% endif %}</textarea>
+                            <div class="mt-2 text-muted small">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Supports standard Nmap text output format (including OS detection with -O)
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-3">
+                            <button type="submit" class="btn btn-professional">
+                                <i class="fas fa-play me-2"></i> Analyze Data
+                            </button>
+                            {% if has_data %}
+                            <button type="button" class="btn btn-outline-professional" id="clearBtn">
+                                <i class="fas fa-trash-alt me-2"></i> Clear All
+                            </button>
+                            {% endif %}
+                        </div>
+                        <div class="professional-box mt-4">
+                            <h6 class="text-tertiary-color mb-3">
+                                <i class="fas fa-book me-2"></i> Instructions
+                            </h6>
+                            <div class="text-muted">
+                                <p class="mb-2"><i class="fas fa-arrow-right me-2"></i>1. Paste Nmap output into the
+                                    text area</p>
+                                <p class="mb-2"><i class="fas fa-arrow-right me-2"></i>2. Click "Analyze Data" to
+                                    process the scan</p>
+                                <p class="mb-2"><i class="fas fa-arrow-right me-2"></i>3. Use filters to refine your
+                                    results</p>
+                                <p class="mb-2"><i class="fas fa-arrow-right me-2"></i>4. Click OS badges to view
+                                    detailed information</p>
+                                <p class="mb-2"><i class="fas fa-arrow-right me-2"></i>5. Use "Clear All" to reset the
+                                    application</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Filters Section -->
+                    {% if has_data %}
+                    <div class="col-lg-6">
+                        <div class="filter-card fade-in">
+                            <h5 class="d-flex align-items-center">
+                                <i class="fas fa-sliders-h me-2"></i> Filter Options
+                            </h5>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label text-secondary-color fw-semibold">Host Status</label>
+                                    <select class="form-select form-control-professional" name="status_filter">
+                                        <option value="">All Status</option>
+                                        <option value="up" {% if filters.status=='up' %}selected{% endif %}>Up Only
+                                        </option>
+                                        <option value="down" {% if filters.status=='down' %}selected{% endif %}>Down
+                                            Only</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label text-secondary-color fw-semibold">Port State</label>
+                                    <select class="form-select form-control-professional" name="port_state_filter">
+                                        <option value="">All States</option>
+                                        <option value="open" {% if filters.port_state=='open' %}selected{% endif %}>Open
+                                            Only</option>
+                                        <option value="filtered" {% if filters.port_state=='filtered' %}selected{% endif
+                                            %}>Filtered Only</option>
+                                        <option value="closed" {% if filters.port_state=='closed' %}selected{% endif %}>
+                                            Closed Only</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-12">
+                                    <label class="form-label text-secondary-color fw-semibold">Service Name</label>
+                                    <input type="text" class="form-control form-control-professional"
+                                        name="service_filter" placeholder="ssh, http, ftp, etc."
+                                        value="{{ filters.service or '' }}">
+                                </div>
+
+                                <div class="col-md-12">
+                                    <label class="form-label text-secondary-color fw-semibold">Operating System</label>
+                                    <input type="text" class="form-control form-control-professional" name="os_filter"
+                                        placeholder="Linux, Windows, Ubuntu, etc."
+                                        value="{{ filters.os_filter or '' }}">
+                                </div>
+
+                                <div class="col-md-12">
+                                    <label class="form-label text-secondary-color fw-semibold">Port Range</label>
+                                    <div class="row g-2">
+                                        <div class="col">
+                                            <input type="number" class="form-control form-control-professional"
+                                                name="min_port" placeholder="Min Port" min="0" max="65535"
+                                                value="{{ filters.min_port or '' }}">
+                                        </div>
+                                        <div class="col">
+                                            <input type="number" class="form-control form-control-professional"
+                                                name="max_port" placeholder="Max Port" min="0" max="65535"
+                                                value="{{ filters.max_port or '' }}">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-12 mt-2">
+                                    <div class="d-grid">
+                                        <button type="submit" class="btn btn-professional">
+                                            <i class="fas fa-filter me-2"></i> Apply Filters
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="professional-box">
+                            <h6 class="text-tertiary-color mb-3">
+                                <i class="fas fa-lightbulb me-2"></i> Quick Tips
+                            </h6>
+                            <ul class="list-unstyled text-muted mb-0">
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Use <code>nmap -O</code>
+                                    for OS detection</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i> OS details shown for
+                                    each host</li>
+                                <li class="mb-2"><i class="fas fa-check text-success me-2"></i> Hover over OS badge for
+                                    details</li>
+                                <li><i class="fas fa-check text-success me-2"></i> Filter by OS type (Linux, Windows,
+                                    etc.)</li>
+                            </ul>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        <!-- Results Section -->
+        {% if hosts %}
+        <div class="mt-5 fade-in">
+            <!-- Statistics Dashboard -->
+            <h4 class="text-primary-color mb-4">
+                <i class="fas fa-chart-line me-2"></i> Scan Statistics
+            </h4>
+
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-number">{{ stats.total_hosts }}</div>
+                        <div class="text-secondary-color">Total Hosts</div>
+                        <small class="text-muted">{{ stats.hosts_up }} Up / {{ stats.hosts_down }} Down</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-number">{{ stats.total_ports }}</div>
+                        <div class="text-secondary-color">Total Ports</div>
+                        <small class="text-success">{{ stats.open_ports }} Open</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-number">
+                            {% if stats.top_os %}
+                            {{ stats.top_os|length }}
+                            {% else %}
+                            0
+                            {% endif %}
+                        </div>
+                        <div class="text-secondary-color">OS Detected</div>
+                        <small class="text-tertiary-color">Unique Systems</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-number">{{ "%.1f"|format(stats.risk_score) }}/100</div>
+                        <div class="text-secondary-color">Risk Score</div>
+                        <div class="mt-2">
+                            <span
+                                class="risk-indicator {% if stats.risk_score > 70 %}risk-high{% elif stats.risk_score > 30 %}risk-medium{% else %}risk-low{% endif %}">
+                                {% if stats.risk_score > 70 %}Critical{% elif stats.risk_score > 30 %}Medium{% else
+                                %}Low{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Operating Systems Detected -->
+            {% if stats.top_os %}
+            <div class="professional-box mt-4">
+                <h5 class="text-tertiary-color mb-3">
+                    <i class="fas fa-laptop me-2"></i> Operating Systems Detected
+                </h5>
+                <div class="mt-3">
+                    {% for os_name, count in stats.top_os %}
+                    <span class="os-chip" title="{{ count }} host{% if count != 1 %}s{% endif %} with {{ os_name }}">
+                        {{ os_name }}
+                        <span class="badge bg-secondary ms-1">{{ count }}</span>
+                    </span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Top Services -->
+            {% if stats.top_services %}
+            <div class="professional-box mt-4">
+                <h5 class="text-tertiary-color mb-3">
+                    <i class="fas fa-list-alt me-2"></i> Detected Services
+                </h5>
+                <div class="mt-3">
+                    {% for service, count in stats.top_services %}
+                    <span class="service-tag">
+                        {{ service|upper }} <span class="badge bg-secondary ms-1">{{ count }}</span>
+                    </span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Host Results -->
+            <h4 class="text-primary-color mt-5 mb-4">
+                <i class="fas fa-network-wired me-2"></i> Host Analysis
+            </h4>
+
+            {% for host in hosts %}
+            <div class="host-card mb-4 fade-in" style="animation-delay: {{ loop.index0 * 0.1 }}s"
+                id="host-{{ loop.index }}">
+                <div class="host-header">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start">
+                        <div class="mb-2 mb-md-0">
+                            <h5 class="text-primary-color mb-2">
+                                {% if host.hostname %}
+                                <strong>{{ host.hostname }}</strong>
+                                <small class="text-secondary-color">({{ host.ip }})</small>
+                                {% else %}
+                                {{ host.ip }}
+                                {% endif %}
+                            </h5>
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                <span
+                                    class="status-badge {% if host.status == 'up' %}status-up{% else %}status-down{% endif %}">
+                                    <i
+                                        class="fas fa-{% if host.status == 'up' %}check-circle{% else %}times-circle{% endif %} me-1"></i>
+                                    {{ host.status|upper }}
+                                </span>
+
+                                <!-- OS Detection Badge -->
+                                {% if host.os %}
+                                <div class="os-badge" title="Click to view OS details"
+                                    onclick="toggleOsDetails('os-details-{{ loop.index }}')">
+                                    <i class="fas fa-microchip"></i>
+                                    {% if host.os_simple %}
+                                    {{ host.os_simple }}
+                                    {% else %}
+                                    OS Detected
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+
+                                {% if host.mac %}
+                                <span
+                                    class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25">
+                                    <i class="fas fa-ethernet me-1"></i> {{ host.mac }}
+                                    {% if host.vendor %}
+                                    <span class="ms-1">({{ host.vendor }})</span>
+                                    {% endif %}
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <span
+                                class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-2">
+                                <i class="fas fa-door-open me-1"></i> {{ host.ports|length }} Ports
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- OS Details Panel (Hidden by default) -->
+                {% if host.os %}
+                <div class="os-details-panel" id="os-details-{{ loop.index }}">
+                    <div class="os-details-content">
+                        {{ host.os }}
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="p-4">
+                    {% if host.ports %}
+                    <div class="mb-4">
+                        <h6 class="text-secondary-color mb-3">
+                            <i class="fas fa-plug me-2"></i> Open Ports
+                        </h6>
+                        <div class="d-flex flex-wrap">
+                            {% for port in host.ports %}
+                            {% if port.state == 'open' %}
+                            <span class="port-badge port-open"
+                                title="{{ port.service }} - {{ port.description or 'No description' }}">
+                                {{ port.port }}/{{ port.protocol }}
+                                <span class="fw-semibold ms-1">{{ port.service|upper }}</span>
+                            </span>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <h6 class="text-secondary-color mb-3">
+                        <i class="fas fa-table me-2"></i> All Ports
+                    </h6>
+                    <div class="table-responsive">
+                        <table class="table professional-table">
+                            <thead>
+                                <tr>
+                                    <th>Port</th>
+                                    <th>State</th>
+                                    <th>Service</th>
+                                    <th>Protocol</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for port in host.ports %}
+                                <tr>
+                                    <td><strong>{{ port.port }}</strong></td>
+                                    <td>
+                                        <span class="port-badge port-{{ port.state }}">
+                                            {{ port.state|upper }}
+                                        </span>
+                                    </td>
+                                    <td>{{ port.service|upper }}</td>
+                                    <td>{{ port.protocol|upper }}</td>
+                                    <td>
+                                        <small class="text-muted">
+                                            {% if port.description %}
+                                            {{ port.description[:60] }}{% if port.description|length > 60 %}...{% endif
+                                            %}
+                                            {% else %}
+                                            <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </small>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-search text-secondary fa-3x mb-3"></i>
+                        <p class="text-muted mb-0">No ports match the current filter criteria</p>
+                        <small class="text-muted">Try adjusting your filters to see results</small>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+
+            {% if not hosts %}
+            <div class="professional-box text-center py-5">
+                <i class="fas fa-search text-tertiary-color fa-3x mb-3"></i>
+                <h5 class="text-primary-color mb-2">No Hosts Found</h5>
+                <p class="text-muted">Try adjusting your filter criteria or paste new Nmap output</p>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Footer -->
+        <footer class="professional-footer">
+            <div class="container">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <h6 class="text-primary-color mb-2">Nmap Parser Professional</h6>
+                        <p class="text-muted small mb-0">
+                            Network security analysis tool for penetration testers and administrators
+                        </p>
+                    </div>
+
+                    <div class="col-md-6 text-md-end">
+                        <div class="text-muted small">
+                            <div class="mb-1">System Status: <span class="text-success">Operational</span></div>
+                            <div>Session ID: <span id="sessionId"></span></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </footer>
+    </div>
+
+    <!-- OS Tooltip Container -->
+    <div id="osTooltipContainer"></div>
+
+    <!-- JavaScript -->
+    <script>
+        // Theme Management
+        const themeToggle = document.getElementById('themeToggle');
+        const htmlElement = document.documentElement;
+
+        // Initialize theme from localStorage
+        const savedTheme = localStorage.getItem('nmapParserTheme') || 'dark';
+        htmlElement.setAttribute('data-theme', savedTheme);
+        updateThemeIcon(savedTheme);
+
+        // Theme toggle functionality
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = htmlElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+
+            htmlElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('nmapParserTheme', newTheme);
+            updateThemeIcon(newTheme);
+        });
+
+        function updateThemeIcon(theme) {
+            const icon = themeToggle.querySelector('i');
+            if (theme === 'dark') {
+                icon.className = 'fas fa-moon';
+                themeToggle.title = 'Switch to Light Mode';
+            } else {
+                icon.className = 'fas fa-sun';
+                themeToggle.title = 'Switch to Dark Mode';
+            }
+        }
+
+        // Clear button functionality
+        document.getElementById('clearBtn')?.addEventListener('click', function () {
+            if (confirm('Are you sure you want to clear all data? This cannot be undone.')) {
+                fetch('/clear', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                }).then(() => {
+                    window.location.href = '/';
+                });
+            }
+        });
+
+        // Toggle OS details panel
+        function toggleOsDetails(panelId) {
+            const panel = document.getElementById(panelId);
+            if (panel) {
+                panel.classList.toggle('show');
+            }
+        }
+
+        // Close OS details when clicking outside
+        document.addEventListener('click', function (event) {
+            if (!event.target.closest('.os-badge')) {
+                document.querySelectorAll('.os-details-panel').forEach(panel => {
+                    panel.classList.remove('show');
+                });
+            }
+        });
+
+        // Auto-focus textarea if empty
+        const textarea = document.getElementById('nmaptext');
+        if (textarea && !textarea.value.trim()) {
+            textarea.focus();
+        }
+
+        // Session ID display (for debugging/identification)
+        function generateSessionId() {
+            return Math.random().toString(36).substr(2, 9).toUpperCase();
+        }
+
+        let sessionId = localStorage.getItem('nmapParserSessionId');
+        if (!sessionId) {
+            sessionId = generateSessionId();
+            localStorage.setItem('nmapParserSessionId', sessionId);
+        }
+        document.getElementById('sessionId').textContent = sessionId;
+
+        // Example data with OS detection
+        const exampleData = `nmap -sS -sV -O 192.168.1.0/24
+
+Starting Nmap 7.92 ( https://nmap.org )
+Nmap scan report for router.local (192.168.1.1)
+Host is up (0.002s latency).
+MAC Address: 00:11:22:33:44:55 (TP-Link Technologies)
+Not shown: 995 closed ports
+PORT     STATE SERVICE    VERSION
+22/tcp   open  ssh        OpenSSH 8.2p1 Ubuntu 4ubuntu0.3
+53/tcp   open  domain     dnsmasq 2.80
+80/tcp   open  http       Apache httpd 2.4.41 ((Ubuntu))
+443/tcp  open  ssl/https  Apache httpd 2.4.41
+8080/tcp open  http-proxy Squid http proxy 4.13
+Device type: broadband router|firewall|WAP
+Running: Linux 2.6.X|3.X
+OS CPE: cpe:/o:linux:linux_kernel:2.6 cpe:/o:linux:linux_kernel:3
+OS details: Linux 2.6.32 - 3.10
+Network Distance: 0 hops
+Service Info: OS: Linux; CPE: cpe:/o:linux:linux_kernel
+
+Nmap scan report for 192.168.1.100
+Host is up (0.005s latency).
+MAC Address: AA:BB:CC:DD:EE:FF (Dell Inc.)
+Not shown: 991 closed ports
+PORT      STATE SERVICE        VERSION
+135/tcp   open  msrpc          Microsoft Windows RPC
+139/tcp   open  netbios-ssn    Microsoft Windows netbios-ssn
+445/tcp   open  microsoft-ds   Microsoft Windows 10 microsoft-ds
+3389/tcp  open  ms-wbt-server  Microsoft Terminal Services
+5985/tcp  open  http           Microsoft HTTPAPI httpd 2.0 (SSDP/UPnP)
+8080/tcp  open  http           Apache Tomcat 9.0.45
+Device type: general purpose
+Running: Microsoft Windows 10|2016
+OS CPE: cpe:/o:microsoft:windows_10 cpe:/o:microsoft:windows_server_2016
+OS details: Microsoft Windows 10 1909 - 2004 or Windows Server 2016
+Network Distance: 0 hops
+Service Info: OS: Windows; CPE: cpe:/o:microsoft:windows
+
+Nmap scan report for 192.168.1.150
+Host is up (0.003s latency).
+MAC Address: 11:22:33:44:55:66 (Raspberry Pi Foundation)
+Not shown: 997 closed ports
+PORT     STATE SERVICE VERSION
+22/tcp   open  ssh     OpenSSH 7.9p1 Raspbian 10+deb10u2 (protocol 2.0)
+80/tcp   open  http    nginx 1.14.2
+9090/tcp open  http    Cockpit web service 239
+Device type: general purpose
+Running: Linux 4.X|5.X
+OS CPE: cpe:/o:linux:linux_kernel:4 cpe:/o:linux:linux_kernel:5
+OS details: Linux 4.15 - 5.8
+Network Distance: 0 hops
+Service Info: OS: Linux; CPE: cpe:/o:linux:linux_kernel
+
+Nmap scan report for 192.168.1.200
+Host is up (0.008s latency).
+MAC Address: 66:77:88:99:AA:BB (Apple Inc.)
+Not shown: 996 closed ports
+PORT     STATE SERVICE    VERSION
+22/tcp   open  ssh        OpenSSH 8.1 (protocol 2.0)
+88/tcp   open  kerberos-sec Mac OS X kerberos-sec
+445/tcp  open  netbios-ssn Apple Mac OS X netbios-ssn
+548/tcp  open  afp        Apple AFP
+Device type: general purpose
+Running: Apple Mac OS X 10.13.X
+OS CPE: cpe:/o:apple:mac_os_x:10.13
+OS details: Apple Mac OS X 10.13.6 (High Sierra) (Darwin 17.7.0)
+Network Distance: 0 hops
+Service Info: OS: Mac OS X; CPE: cpe:/o:apple:mac_os_x
+
+Nmap done: 256 IP addresses (4 hosts up) scanned in 45.32 seconds`;
+
+        // Add example data button if textarea is empty
+        if (textarea && !textarea.value.trim()) {
+            const exampleBtn = document.createElement('button');
+            exampleBtn.type = 'button';
+            exampleBtn.className = 'btn btn-outline-professional btn-sm mt-2';
+            exampleBtn.innerHTML = '<i class="fas fa-vial me-1"></i> Load Example Data';
+            exampleBtn.addEventListener('click', () => {
+                textarea.value = exampleData;
+                textarea.focus();
+            });
+            textarea.parentNode.appendChild(exampleBtn);
+        }
+
+        // OS badge tooltips
+        document.querySelectorAll('.os-badge').forEach(badge => {
+            badge.addEventListener('mouseenter', function (e) {
+                const tooltip = document.createElement('div');
+                tooltip.className = 'os-tooltip';
+                tooltip.textContent = 'Click to view detailed OS information';
+                tooltip.style.position = 'fixed';
+                tooltip.style.left = e.pageX + 10 + 'px';
+                tooltip.style.top = e.pageY + 10 + 'px';
+                document.getElementById('osTooltipContainer').appendChild(tooltip);
+
+                setTimeout(() => tooltip.classList.add('show'), 10);
+            });
+
+            badge.addEventListener('mouseleave', function () {
+                const tooltip = document.querySelector('.os-tooltip');
+                if (tooltip) {
+                    tooltip.remove();
+                }
+            });
+
+            badge.addEventListener('mousemove', function (e) {
+                const tooltip = document.querySelector('.os-tooltip');
+                if (tooltip) {
+                    tooltip.style.left = e.pageX + 10 + 'px';
+                    tooltip.style.top = e.pageY + 10 + 'px';
+                }
+            });
+        });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
